@@ -84,6 +84,9 @@ class BaseModuleService:
             if any(row.get(field) == entry[field] and row['status'] == hold['source_status']
                    for row in store.rows(hold['source'])):
                 return None, hold['message']
+        veto = self.before_action(entry, action)
+        if veto:
+            return None, veto
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
@@ -106,6 +109,10 @@ class BaseModuleService:
             "abnormal": sum(1 for row in rows if row.get("abnormal")),
         }
 
+
+    def before_action(self, entry, action):
+        """动作落库前的领域校验；返回错误消息则中止本次动作（记录改动仍会留痕）。"""
+        return None
 
     def after_create(self, entry):
         pass
